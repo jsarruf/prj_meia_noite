@@ -1,0 +1,17 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="http://www.portalfiscal.inf.br/nfe" elementFormDefault="qualified">
+  <xs:element name="NFe">
+    <xs:complexType><xs:sequence>
+      <xs:element name="infNFe">
+        <xs:complexType><xs:sequence>
+          <xs:element name="ide">
+            <xs:complexType><xs:sequence>
+              <xs:element name="mod" type="xs:integer" fixed="65"/>
+            </xs:sequence></xs:complexType>
+          </xs:element>
+          <xs:element name="vTaxaDemo" type="xs:decimal"/>
+        </xs:sequence></xs:complexType>
+      </xs:element>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+</xs:schema>

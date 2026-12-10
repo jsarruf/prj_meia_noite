@@ -1,0 +1,6 @@
+<NFe xmlns="http://www.portalfiscal.inf.br/nfe">
+  <infNFe>
+    <ide><mod>65</mod></ide>
+    <vTaxaDemo>1.25</vTaxaDemo>
+  </infNFe>
+</NFe>

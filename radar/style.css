@@ -1,0 +1,31 @@
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#dce7f8;background:#0b1019;color-scheme:dark;--line:#27354b;--quiet:#a9b9d2;--blue:#8cdcf0;--card:#111a29}
+*{box-sizing:border-box}body{margin:0}a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}header{padding:20px clamp(16px,5vw,65px);align-items:center;display:flex;border-bottom:1px solid var(--line);justify-content:space-between;gap:14px;flex-wrap:wrap}
+.brand{color:#f2f7ff;font-weight:730;text-decoration:none;font-size:20px}.brand span{display:inline-block;margin-left:8px;color:var(--blue);font-size:10px;letter-spacing:.16em}
+nav{display:flex;gap:16px}nav a{color:var(--quiet);font-size:14px}.tag,.strap{font-size:11px;letter-spacing:.12em;font-weight:700;color:var(--blue)}.tag{border:1px solid var(--line);border-radius:6px;padding:5px 8px;display:inline-block}
+main{margin:auto;max-width:1110px;padding:25px 18px}.hero{padding:clamp(23px,5vw,54px);background:linear-gradient(115deg,#142341,#102333 75%,#19353b);border-radius:18px;border:1px solid #2e4358}.hero h1{font-size:clamp(38px,7vw,70px);line-height:1;letter-spacing:-.04em;margin:15px 0;color:#f6f8ff}.hero p:not(.strap){font-size:17px;max-width:630px;line-height:1.55}
+.metrics,.split{display:grid;gap:12px}.metrics{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:26px}.metrics div{border:1px solid #3d5367;background:#0d1b2a99;padding:12px 15px;border-radius:10px}.metrics span{color:var(--quiet);display:block;font-size:12px}.metrics strong{display:block;font-size:19px;margin-top:4px;color:#fff}
+.panel{margin:20px 0;padding:clamp(15px,3vw,28px);border:1px solid var(--line);border-radius:15px;background:var(--card);scroll-margin-top:12px}.sec{display:flex;align-items:flex-start;gap:14px}.sec span{color:var(--blue);margin-top:4px;letter-spacing:.08em;font-size:13px;font-weight:700}.sec h2{margin:0;letter-spacing:-.025em;font-size:26px}.sec p{margin:.35em 0 1.15em;color:var(--quiet)}
+.featured{background:#19263a;border:1px solid #32445e;border-radius:11px;padding:15px;color:#dce7f8}.featured h3{margin:10px 0 4px}.featured p{margin:8px 0 0}.muted,small,footer{color:var(--quiet)}small{font-size:.78em}footer{text-align:center;padding:15px}
+p{line-height:1.55}.split{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:15px}.split>div{border:1px solid var(--line);border-radius:10px;padding:15px}.split h3{margin:0}
+form{margin:12px 0}input,textarea,select,button{font:inherit}label{display:block;font-size:14px;margin-bottom:9px}input,textarea,select{color:#eef5ff;background:#0b1422;border:1px solid #41546d;padding:9px;border-radius:7px}input:not([type=hidden]),textarea{display:block;width:100%;margin-top:4px}textarea{resize:vertical}select{max-width:100%}
+button{cursor:pointer;border:0;border-radius:7px;background:#9edff1;color:#0b2231;font-size:14px;font-weight:700;padding:9px 13px}button:hover{background:#c4f2ff}:focus-visible{outline:2px solid #efd79f;outline-offset:3px}
+.scroll{overflow:auto;margin:14px 0 4px}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;border-bottom:1px solid var(--line);padding:10px;vertical-align:top;overflow-wrap:anywhere}th{color:#b9d0eb}aside{padding:13px;margin:12px 0;background:#1f3450;border-left:3px solid #8cdcf0;border-radius:4px}details{border:1px solid var(--line);border-radius:8px;padding:12px;margin:11px 0}summary{cursor:pointer;font-weight:700}.answer{white-space:pre-wrap}
+@media(max-width:610px){.split,.metrics{grid-template-columns:1fr}nav{order:3;width:100%}.hero h1{font-size:42px}.hero p:not(.strap){font-size:15px}}
+
+nav a[aria-current=page] {color:#dff5fb;text-decoration:none;border-bottom:2px solid var(--blue);font-weight:700}
+body.codigo .hero,body.analista .hero {padding:18px 24px}
+body.codigo .hero h1,body.analista .hero h1,body.codigo .hero p:not(.strap),body.analista .hero p:not(.strap),body.codigo .hero .metrics,body.analista .hero .metrics{display:none}
+
+nav.subnav{padding:12px 0 0;gap:22px;flex-wrap:wrap}
+body.xml .hero,body.perguntas .hero{display:none}
+body.analista .hero,body.codigo .hero{display:none}
+
+form[action="/impact"] button:disabled{background:#274357;color:#dff5fb;cursor:wait}
+form[action="/impact"] button:disabled::before{
+  content:"";display:inline-block;width:.85em;height:.85em;margin-right:.55em;
+  border:2px solid currentColor;border-right-color:transparent;border-radius:50%;
+  vertical-align:-.15em;animation:impact-spin .8s linear infinite
+}
+#impact-progress{margin:0;color:var(--quiet)}
+@keyframes impact-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){form[action="/impact"] button:disabled::before{animation:none}}
