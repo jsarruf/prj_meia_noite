@@ -1,0 +1,9 @@
+{
+  "version": "FICTICIO-2099",
+  "source": "https://dfe-portal.svrs.rs.gov.br/CFF/ClassificacaoTributaria",
+  "valid_from": "2099-01-01",
+  "valid_to": "2099-12-31",
+  "entries": [
+    {"cst": "000", "cClassTrib": "000999", "models": ["55", "65"]}
+  ]
+}

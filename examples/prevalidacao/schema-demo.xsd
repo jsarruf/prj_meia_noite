@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Schema sintético, NÃO oficial. Só para testes de integração. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:nfe="http://www.portalfiscal.inf.br/nfe"
+ targetNamespace="http://www.portalfiscal.inf.br/nfe" elementFormDefault="qualified">
+  <xs:include schemaLocation="tipos-demo.xsd"/>
+  <xs:element name="NFe">
+    <xs:complexType><xs:sequence><xs:element name="infNFe" type="nfe:NotaDemo"/></xs:sequence></xs:complexType>
+  </xs:element>
+</xs:schema>

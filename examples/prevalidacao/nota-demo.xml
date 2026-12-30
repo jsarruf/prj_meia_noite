@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- FICTÍCIO: não é uma nota emitível, nem exemplo de conformidade fiscal. -->
+<NFe xmlns="http://www.portalfiscal.inf.br/nfe">
+  <infNFe versao="4.00">
+    <ide><mod>55</mod><tpAmb>2</tpAmb><dhEmi>2099-02-01T10:00:00-03:00</dhEmi><finNFe>1</finNFe></ide>
+    <emit/>
+    <det nItem="1">
+      <prod><qCom>2.0000</qCom><vUnCom>50.00</vUnCom><vProd>100.00</vProd><qTrib>2.0000</qTrib><vUnTrib>50.00</vUnTrib></prod>
+      <imposto><IBSCBS><CST>000</CST><cClassTrib>000999</cClassTrib><gIBSCBS>
+        <vBC>100.00</vBC><gIBSUF><pIBSUF>0.10</pIBSUF><vIBSUF>0.10</vIBSUF></gIBSUF>
+        <gIBSMun><pIBSMun>0.20</pIBSMun><vIBSMun>0.20</vIBSMun></gIBSMun><vIBS>0.30</vIBS><gCBS><pCBS>0.90</pCBS><vCBS>0.90</vCBS></gCBS>
+      </gIBSCBS></IBSCBS></imposto>
+    </det>
+    <total><IBSCBSTot><vBCIBSCBS>100.00</vBCIBSCBS><gIBS>
+      <gIBSUF><vIBSUF>0.10</vIBSUF></gIBSUF><gIBSMun><vIBSMun>0.20</vIBSMun></gIBSMun><vIBS>0.30</vIBS>
+    </gIBS><gCBS><vCBS>0.90</vCBS></gCBS></IBSCBSTot></total>
+  </infNFe>
+</NFe>

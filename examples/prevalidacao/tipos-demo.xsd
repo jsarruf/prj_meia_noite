@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:nfe="http://www.portalfiscal.inf.br/nfe"
+ targetNamespace="http://www.portalfiscal.inf.br/nfe" elementFormDefault="qualified">
+  <xs:complexType name="NotaDemo">
+    <xs:sequence>
+      <xs:element name="ide" type="xs:anyType"/>
+      <xs:element name="emit" type="xs:anyType"/>
+      <xs:element name="det" type="xs:anyType" maxOccurs="unbounded"/>
+      <xs:element name="total" type="xs:anyType"/>
+    </xs:sequence>
+    <xs:attribute name="versao" use="required" type="xs:string"/>
+  </xs:complexType>
+</xs:schema>

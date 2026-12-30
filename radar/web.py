@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from . import core as m
-from . import archive, impact, repoqa
+from . import archive, impact, repoqa, preflight
 
 def h(o): return html.escape(str(o),quote=True)
 def table(head, rows):
@@ -78,7 +78,27 @@ def impact_code(result, current):
             "<p>Validação XML/XSD e regressão ainda pendentes.</p>")
 
 
-def make_server(db_path, port, model="", repo=None):
+def preflight_html(result):
+    labels = {"aprovado_no_escopo": "Aprovado no escopo implementado",
+              "reprovado": "Falha de pré-validação", "revisar": "Revisão necessária",
+              "inconclusivo": "Validação incompleta"}
+    checks = table(["Verificação", "Resultado"], list(result["checks"].items()))
+    nt = result["nt"]
+    rules = table(["Regra NT", "Estado"], list(nt["rules"].items()))
+    nt_info = (f"<p>Pacote de regras: <strong>NT {h(nt['number'])} v{h(nt['version'])}</strong> · "
+               f"<a href='{h(nt['source'])}' target='_blank' rel='noreferrer'>PDF oficial</a> · "
+               f"Última revisão no acervo: {h(nt['latest_available'] or 'não informada')} · cobertura parcial.</p>")
+    rows = [(i["severity"], i["code"], i["path"], i["message"], i["correction"], i["reference"])
+            for i in result["diagnostics"]]
+    findings = table(["Nível", "Regra", "Local", "Problema", "Sugestão", "Referência"], rows) if rows else "<p>Nenhuma divergência nas verificações executadas.</p>"
+    return (f"<h3>{h(labels[result['status']])}</h3>"
+            f"<p>Modelo: {h(result['modelo'] or 'não identificado')} · Ambiente: {h(result['ambiente'] or 'não identificado')} · "
+            f"XSD: {h(result['schema'] or 'não verificado')} · Catálogo: {h(result['catalogo'] or 'não verificado')}</p>"
+            + nt_info + checks + findings + "<details><summary>Regras NT verificadas ou não aplicadas</summary>" + rules + "</details>" +
+            "<p class='muted'>Pré-validação parcial: não equivale à autorização SEFAZ, não verifica assinatura, cadastros externos nem todas as regras fiscais. Nenhuma nota foi transmitida.</p>")
+
+
+def make_server(db_path, port, model="", repo=None, preflight_schema=None, preflight_catalog=None):
     token=secrets.token_urlsafe(22)
     data={"scan":None,"repo":"","impact":""}
     with m.db(db_path) as c:
@@ -109,7 +129,7 @@ def make_server(db_path, port, model="", repo=None):
         urls=" · ".join(f"<a href='{h(u)}' rel='noreferrer' target='_blank'>{h(n)} na SVRS ↗</a>" for n,u in m.SOURCES.items())
         check="".join(f"<p><strong>{h(n)}</strong> · {h(status[n]['detail'])} <small>Consulta em {h(status[n]['checked'].replace('T',' '))}</small></p>" for n in m.SOURCES if n in status)
         nav="".join(
-            f"<a href='/{slug}'" + (" aria-current='page'" if view==slug or (slug=="analista" and view in {"perguntas","xml"}) else "") + f">{h(label)}</a>"
+            f"<a href='/{slug}'" + (" aria-current='page'" if view==slug or (slug=="analista" and view in {"perguntas","xml","prevalidacao"}) else "") + f">{h(label)}</a>"
             for slug,label in (("publicacoes","Publicações"),("codigo","Código"),("analista","Bancada do analista")))
         search=("<form action='/publicacoes' method='get' role='search'>"
                 f"<label>Buscar por NT, versão, título ou modelo<input name='q' maxlength='80' value='{h(query)}' placeholder='2025.002 ou NFC-e'></label>"
@@ -141,7 +161,7 @@ def make_server(db_path, port, model="", repo=None):
             hit_html+="<p><a href='/relatorio.csv'>Exportar relatório de indícios (CSV) ↓</a></p>"
         analyst_nav="<nav class='subnav' aria-label='Bancada do analista'>"+"".join(
             f"<a href='/{route}'"+(" aria-current='page'" if view==v else "")+f">{h(label)}</a>"
-            for route,v,label in (("analista","analista","Impacto de NT"),("analista/xml","xml","Teste de XML"),
+            for route,v,label in (("analista","analista","Impacto de NT"),("analista/xml","xml","Teste de XML"),("analista/prevalidacao","prevalidacao","Pré-validação fiscal"),
                                   ("analista/perguntas","perguntas","Referências e perguntas")))+"</nav>"
         options="".join(f"<option value='{int(d['id'])}'{' selected' if str(d['id'])==nt_id else ''}>"
                         f"{h(d['model'])} | {h(d['title'])} | v{h(d['version'] or '—')} | {day(d['published'])}</option>"
@@ -157,7 +177,7 @@ def make_server(db_path, port, model="", repo=None):
         body=f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Meia-Noite | Radar Fiscal</title><link rel="stylesheet" href="/style.css?v=4">{"<script src='/impact-progress.js' defer></script>" if view == "analista" else ""}</head><body class="{h(view)}"><header><a class="brand" href="/">Meia-Noite <span>RADAR FISCAL</span></a><nav aria-label="Áreas do painel">{nav}</nav><span class="tag">LOCAL · V3</span></header><main>
 <div class="hero"><p class="strap">ENGENHARIA FISCAL · NF-e 55 / NFC-e 65</p><h1>O que mudou.<br>Onde revisar.</h1><p>Monitore publicações oficiais e relacione as mudanças ao emissor local, sem enviar o código a serviços externos.</p><div class="metrics"><div><span>PDFs no arquivo</span><strong>{archive_count}</strong></div><div><span>Indícios na última varredura</span><strong>{kpi}</strong></div><div><span>Modelo de trabalho</span><strong>Somente leitura</strong></div></div></div>
-{analyst_nav if view in {"analista","xml","perguntas"} else ""}{alert}
+{analyst_nav if view in {"analista","xml","perguntas","prevalidacao"} else ""}{alert}
 <!--view:publicacoes--><section class="panel" id="fontes">{heading("01","Publicações oficiais","O painel consulta a SVRS ao iniciar e baixa os PDFs em lotes. Com a fila vazia, verifica novas publicações a cada 6 horas enquanto estiver rodando.")}<div class="featured"><span class="tag">CASO INICIAL · RTC</span><h3>{h(m.SEED['title'])}</h3><p>Publicada em {day(m.SEED['date'])}. Marcos indicados pelo portal: {h(' · '.join(m.SEED['milestones']))}. Confirme cada fase e o escopo no documento oficial.</p></div><p>{urls}</p>{archive_check}{search}{form("sync","","Atualizar arquivo agora")}{pubs}</section><!--/view-->
 <!--view:codigo--><section class="panel" id="codigo">{heading("02","Código · área do dev","Informe a pasta do repositório local. O painel salva o caminho e inspeciona o fonte sem executar ou alterar arquivos.")}{form("scan",root_field,"Inspecionar pasta local")}<p class="muted">Os resultados são indícios para revisão, não uma confirmação de conformidade fiscal. Links simbólicos, pastas de credenciais e arquivos de dados ficam fora.</p>{data['impact']}{hit_html}</section><!--/view-->
 <!--view:analista--><section class="panel" id="analista">{heading("03","Painel de Impacto de NT","Compare uma versão arquivada com sua versão anterior e com o código local.")}{compare_hint}
@@ -167,6 +187,10 @@ def make_server(db_path, port, model="", repo=None):
 <!--view:xml--><section class="panel" id="teste-xml">{heading("03","Teste de XML","Use apenas notas fictícias ou anonimizadas. O XML não é salvo no banco nem enviado para fora.")}
 <div class="split"><div><h3>Checagem básica de XML</h3>{form("xml",box("xml","XML anonimizado")+"<label>XSD autônomo (opcional)<textarea name='schema' rows='3' placeholder='Cole um XSD sem dependências para testar a estrutura'></textarea></label>","Testar XML")}<p class="muted">Com XSD autônomo, testa o schema informado. O pacote oficial completo, a assinatura e os cálculos fiscais não são validados neste teste.</p></div>
 <div><h3>Comparar dois XSDs</h3><p>Lista mudanças nas declarações dos dois textos, sem resolver includes ou imports.</p>{form("xsd",box("before","XSD anterior")+box("after","XSD novo"),"Comparar estruturas")}</div></div></section><!--/view-->
+<!--view:prevalidacao--><section class="panel" id="prevalidacao">{heading("04","Pré-validação fiscal","NF-e e NFC-e individuais antes da transmissão. Use somente XML autorizado, fictício ou anonimizado. Nada é gravado nem transmitido.")}
+<p>Schema local: <strong>{'configurado' if preflight_schema else 'não configurado'}</strong> · Tabela CST/cClassTrib: <strong>{'configurada' if preflight_catalog else 'não configurada'}</strong>. Consulte o README para configurar o pacote e a vigência.</p>
+{form("prevalidar",box("xml","XML da nota (individual)") + ("<label><input type='checkbox' name='explain' value='1'> Buscar explicação nas referências locais e IA local (sem enviar conteúdo do XML)</label>" if model else ""), "Pré-validar XML")}
+<p class="muted">Valida schema configurado, formato, classificação e comparações aritméticas selecionadas. A IA é apenas explicativa; o ERP continua responsável pela transmissão.</p></section><!--/view-->
 <!--view:perguntas--><section class="panel" id="perguntas">{heading("03","Referências e perguntas","Pesquise nos trechos oficiais que você guardou para revisão. Para comparar versões, use Impacto de NT.")}
 <div class="split"><div><h3>Consultar documentação</h3>{ai_field}{form("ask",box("question","Sua pergunta","Ex.: o que a NT diz sobre o grupo IBS/CBS?"),"Consultar referências")}</div>
 <div><h3>Trecho de referência</h3>{form("reference","<label>NT e versão<input name='nt' maxlength='120' required placeholder='2025.002 v1.60'></label><label>Página ou seção<input name='locator' maxlength='120' required></label>"+box("passage","Trecho copiado de fonte oficial"),"Salvar trecho local")}{ref_cad}</div></div></section><!--/view-->
@@ -201,7 +225,7 @@ def make_server(db_path, port, model="", repo=None):
         def do_GET(self):
             if not self.good_host(): return self.out(b"Host invalido",status=403)
             path=urlsplit(self.path).path
-            if path in {"/","/publicacoes","/codigo","/analista","/analista/xml","/analista/perguntas"}:
+            if path in {"/","/publicacoes","/codigo","/analista","/analista/xml","/analista/perguntas","/analista/prevalidacao"}:
                 q=parse_qs(urlsplit(self.path).query).get("q",[""])[0][:80]
                 return self.out(render(view=path.rsplit("/",1)[-1] or "publicacoes",query=q))
             if mt:=re.fullmatch(r"/nt/([1-9][0-9]{0,9})",path):
@@ -270,6 +294,31 @@ def make_server(db_path, port, model="", repo=None):
                             msg+=" Resultado estrutural, não confirmação fiscal."
                         except ImportError:
                             msg+=" A validação XSD precisa do lxml neste Python."
+                elif route=="/prevalidar":
+                    with m.db(db_path) as c:
+                        versions = [r[0] for r in c.execute("SELECT DISTINCT version FROM nt_archive WHERE number='2025.002'")]
+                    known = [v for v in versions if preflight.version_key(v) is not None]
+                    latest = max(known, key=preflight.version_key) if known else None
+                    report = preflight.validate(get("xml"), schema_path=preflight_schema, catalog_path=preflight_catalog, latest_nt_version=latest)
+                    msg = "Pré-validação local concluída."
+                    extra = preflight_html(report)
+                    if get("explain") == "1" and model:
+                        # Only fixed rule codes and descriptions, not XML, paths, values or document identifiers.
+                        selected = [i for i in report["diagnostics"] if i["severity"] in {"erro", "alerta"}][:8]
+                        q = "Explique estas verificações e como revisar: " + "; ".join(i["code"] + " " + i["message"] for i in selected)
+                        with m.db(db_path) as c:
+                            refs = m.retrieve(c, q) if selected else []
+                        if refs:
+                            extra += "<h3>Referências locais</h3>" + table(
+                                ["ID", "NT", "Página / seção", "Trecho"],
+                                [(r["id"], r["nt"], r["locator"], r["passage"]) for r in refs])
+                            try:
+                                answer = m.answer_local(model, q[:600], refs)
+                                extra += "<h3>Explicação da IA local (não altera o resultado)</h3><p class='answer'>" + h(answer) + "</p>"
+                            except (OSError, ValueError, AttributeError):
+                                extra += "<p>IA local indisponível. O resultado determinístico foi preservado.</p>"
+                        else:
+                            extra += "<p>Sem referências locais pertinentes. Consulte a documentação oficial.</p>"
                 elif route=="/impact":
                     data["impact"] = ""
                     q, nt_id = get("question"), get("nt_id")
@@ -320,7 +369,7 @@ def make_server(db_path, port, model="", repo=None):
             except OSError:
                 msg="Não foi possível ler esse caminho local. Verifique a pasta e as permissões."
             views={"/sync":"publicacoes","/scan":"codigo","/review":"codigo","/xml":"xml",
-                   "/xsd":"xml","/reference":"perguntas","/ask":"perguntas","/impact":"analista"}
+                   "/prevalidar":"prevalidacao","/xsd":"xml","/reference":"perguntas","/ask":"perguntas","/impact":"analista"}
             view=views.get(route,"analista")
             return self.out(render(msg,extra,view=view,nt_id=get("nt_id") if route=="/impact" else ""))
     return HTTPServer(("127.0.0.1",port),Handler)
@@ -331,6 +380,8 @@ def main():
     ap.add_argument("--db",default=str(m.ROOT/"data"/"radar.sqlite"))
     ap.add_argument("--repo",help="Cópia local do projeto para inspeção somente leitura")
     ap.add_argument("--ollama-model",default="",help="Modelo instalado localmente no Ollama")
+    ap.add_argument("--preflight-schema", help="XSD de entrada local para pré-validação fiscal")
+    ap.add_argument("--preflight-catalog", help="Catálogo JSON local de CST/cClassTrib")
     ap.add_argument("--sync",action="store_true",help="Consultar o arquivo de PDFs e sair (permite agendamento local)")
     ap.add_argument("--no-auto-sync",action="store_true",help="Não consultar automaticamente ao abrir o painel")
     args=ap.parse_args()
@@ -338,7 +389,7 @@ def main():
         result,_=archive.collect(args.db)
         for line in result: print(line)
         raise SystemExit(int(any("Catálogo indisponível" in line for line in result)))
-    with make_server(args.db,args.port,args.ollama_model,args.repo) as server:
+    with make_server(args.db,args.port,args.ollama_model,args.repo,args.preflight_schema,args.preflight_catalog) as server:
         print(f"Meia-Noite em http://127.0.0.1:{server.server_port}",flush=True)
         stop=threading.Event()
         if not args.no_auto_sync:
